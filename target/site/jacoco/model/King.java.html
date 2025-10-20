@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>King.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">chess</a> &gt; <a href="index.source.html" class="el_package">model</a> &gt; <span class="el_source">King.java</span></div><h1>King.java</h1><pre class="source lang-java linenums">package model;
+
+import input.Position;
+import view.Board;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class King extends Piece {
+<span class="fc" id="L10">    public King(Color color, Position pos) { super(color,pos); }</span>
+
+    @Override
+<span class="fc bfc" id="L13" title="All 2 branches covered.">    public char symbol() { return color==Color.WHITE ? 'K' : 'k'; }</span>
+
+    @Override
+    public List&lt;Position&gt; allowedMoves(Board board) {
+<span class="fc" id="L17">        List&lt;Position&gt; res = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L18">        int r = position.getRow(), c = position.getCol();</span>
+<span class="fc bfc" id="L19" title="All 2 branches covered.">        for(int dr=-1; dr&lt;=1; dr++){</span>
+<span class="fc bfc" id="L20" title="All 2 branches covered.">            for(int dc=-1; dc&lt;=1; dc++){</span>
+<span class="fc bfc" id="L21" title="All 4 branches covered.">                if(dr==0 &amp;&amp; dc==0) continue;</span>
+<span class="fc" id="L22">                int nr=r+dr, nc=c+dc;</span>
+<span class="fc bfc" id="L23" title="All 2 branches covered.">                if(!inBounds(nr,nc)) continue;</span>
+<span class="fc" id="L24">                Piece p = board.getPiece(nr,nc);</span>
+<span class="fc bfc" id="L25" title="All 4 branches covered.">                if(p==null || p.getColor()!=this.color) res.add(new Position(nr,nc));</span>
+            }
+        }
+        // Castling (pseudo-legal; final legality checked by Board when applying move)
+<span class="fc bfc" id="L29" title="All 2 branches covered.">        if(!hasMoved) {</span>
+            // king side
+<span class="fc bfc" id="L31" title="All 2 branches covered.">            if(board.canCastleKingSide(color)) {</span>
+<span class="pc bpc" id="L32" title="1 of 2 branches missed.">                int rk = color==Color.WHITE?7:0;</span>
+<span class="fc" id="L33">                res.add(new Position(rk,6));</span>
+            }
+            // queen side
+<span class="pc bpc" id="L36" title="1 of 2 branches missed.">            if(board.canCastleQueenSide(color)) {</span>
+<span class="nc bnc" id="L37" title="All 2 branches missed.">                int rk = color==Color.WHITE?7:0;</span>
+<span class="nc" id="L38">                res.add(new Position(rk,2));</span>
+            }
+        }
+<span class="fc" id="L41">        return res;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.10.202304240956</span></div></body></html>

@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Main.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">chess</a> &gt; <a href="index.source.html" class="el_package">controller</a> &gt; <span class="el_source">Main.java</span></div><h1>Main.java</h1><pre class="source lang-java linenums">package controller;
+
+import input.Position;
+import model.*;
+import view.*;
+
+import java.util.List;
+import java.util.Scanner;
+
+/**
+ * Main entrypoint. Console-based play between two players.
+ * Move format: e2e4 or e7e8q (promotion suffix q/r/b/n)
+ */
+<span class="nc" id="L14">public class Main {</span>
+    public static void main(String[] args) {
+<span class="nc" id="L16">        Scanner sc = new Scanner(System.in);</span>
+<span class="nc" id="L17">        ConsoleView view = new ConsoleView();</span>
+<span class="nc" id="L18">        Board board = new Board();</span>
+
+<span class="nc" id="L20">        System.out.print(&quot;White name (Enter for 'White'): &quot;);</span>
+<span class="nc" id="L21">        String wn = sc.nextLine().trim();</span>
+<span class="nc" id="L22">        System.out.print(&quot;Black name (Enter for 'Black'): &quot;);</span>
+<span class="nc" id="L23">        String bn = sc.nextLine().trim();</span>
+<span class="nc" id="L24">        Player white = new Player(wn, Color.WHITE);</span>
+<span class="nc" id="L25">        Player black = new Player(bn, Color.BLACK);</span>
+
+        // --- Mood trackers ---
+<span class="nc" id="L28">        EmotionTracker whiteTracker = new EmotionTracker();</span>
+<span class="nc" id="L29">        EmotionTracker blackTracker = new EmotionTracker();</span>
+
+<span class="nc" id="L31">        Color turn = Color.WHITE;</span>
+<span class="nc" id="L32">        board.display();</span>
+
+        while(true){
+<span class="nc bnc" id="L35" title="All 2 branches missed.">            Player cur = turn==Color.WHITE ? white : black;</span>
+<span class="nc bnc" id="L36" title="All 2 branches missed.">            view.displayMessage(cur.getName() + &quot;'s move (&quot; + (turn==Color.WHITE?&quot;White&quot;:&quot;Black&quot;) + &quot;). Enter move or quit:&quot;);</span>
+<span class="nc" id="L37">            String line = sc.nextLine().trim();</span>
+<span class="nc bnc" id="L38" title="All 4 branches missed.">            if(line.equalsIgnoreCase(&quot;quit&quot;) || line.equalsIgnoreCase(&quot;q&quot;)) { view.displayMessage(&quot;Goodbye&quot;); return; }</span>
+            //if(line.equalsIgnoreCase(&quot;board&quot;)) { board.display(); continue; }
+<span class="nc bnc" id="L40" title="All 2 branches missed.">            if(line.equalsIgnoreCase(&quot;moves&quot;)) {</span>
+<span class="nc" id="L41">                List&lt;String&gt; moves = board.allLegalMoves(turn);</span>
+<span class="nc bnc" id="L42" title="All 2 branches missed.">                if(moves.isEmpty()) view.displayMessage(&quot;No legal moves&quot;);</span>
+<span class="nc" id="L43">                else view.displayMessage(String.join(&quot; &quot;, moves));</span>
+<span class="nc" id="L44">                continue;</span>
+            }
+<span class="nc" id="L46">            line = line.replaceAll(&quot;\\s+&quot;,&quot;&quot;);</span>
+<span class="nc bnc" id="L47" title="All 2 branches missed.">            if(line.length()&lt;4) { view.displayMessage(&quot;Bad input&quot;); continue; }</span>
+<span class="nc" id="L48">            char promo = 0;</span>
+<span class="nc bnc" id="L49" title="All 2 branches missed.">            if(line.length()==5) { promo = line.charAt(4); line = line.substring(0,4); }</span>
+<span class="nc" id="L50">            String sfrom = line.substring(0,2), sto = line.substring(2,4);</span>
+            Position from, to;
+            try {
+<span class="nc" id="L53">                from = Position.fromAlgebraic(sfrom);</span>
+<span class="nc" id="L54">                to = Position.fromAlgebraic(sto);</span>
+<span class="nc" id="L55">            } catch(Exception ex) { view.displayMessage(&quot;Bad coordinates: &quot; + ex.getMessage()); continue; }</span>
+
+<span class="nc" id="L57">            Piece p = board.getPiece(from);</span>
+<span class="nc bnc" id="L58" title="All 2 branches missed.">            if(p==null) { view.displayMessage(&quot;No piece at &quot; + sfrom); continue; }</span>
+<span class="nc bnc" id="L59" title="All 2 branches missed.">            if(p.getColor()!=turn) { view.displayMessage(&quot;Not your piece&quot;); continue; }</span>
+
+            // If pawn promotion and no suffix provided, ask
+<span class="nc bnc" id="L62" title="All 8 branches missed.">            if(p instanceof Pawn &amp;&amp; (to.getRow()==0 || to.getRow()==7) &amp;&amp; promo==0){</span>
+<span class="nc" id="L63">                System.out.print(&quot;Promote to (q/r/b/n) [q]: &quot;);</span>
+<span class="nc" id="L64">                String c = sc.nextLine().trim();</span>
+<span class="nc bnc" id="L65" title="All 2 branches missed.">                if(c.length()&gt;0) promo = c.charAt(0); else promo = 'q';</span>
+            }
+
+<span class="nc" id="L68">            boolean ok = board.makeMove(from, to, turn, promo);</span>
+<span class="nc bnc" id="L69" title="All 2 branches missed.">            if(!ok) {</span>
+<span class="nc" id="L70">                view.displayMessage(&quot;Illegal move: &quot; + board.getLastError());</span>
+<span class="nc" id="L71">                continue;</span>
+            }
+
+<span class="nc" id="L74">            board.display();</span>
+
+            // --- Update moods ---
+<span class="nc bnc" id="L77" title="All 2 branches missed.">            if(turn == Color.WHITE) whiteTracker.updateMood(1);</span>
+<span class="nc" id="L78">            else blackTracker.updateMood(1);</span>
+
+<span class="nc" id="L80">            view.displayMessage(white.getName() + &quot;'s mood: &quot; + whiteTracker.getStatus());</span>
+<span class="nc" id="L81">            view.displayMessage(black.getName() + &quot;'s mood: &quot; + blackTracker.getStatus());</span>
+
+            // check for mate/stalemate
+<span class="nc" id="L84">            Color next = turn.opposite();</span>
+<span class="nc bnc" id="L85" title="All 2 branches missed.">            if(board.isCheckmate(next)) {</span>
+<span class="nc bnc" id="L86" title="All 2 branches missed.">                view.displayMessage(&quot;Checkmate! &quot; + cur.getName() + &quot; (&quot; + (turn==Color.WHITE?&quot;White&quot;:&quot;Black&quot;) + &quot;) wins.&quot;);</span>
+<span class="nc" id="L87">                return;</span>
+            }
+<span class="nc bnc" id="L89" title="All 2 branches missed.">            if(board.isStalemate(next)) {</span>
+<span class="nc" id="L90">                view.displayMessage(&quot;Stalemate. Draw.&quot;);</span>
+<span class="nc" id="L91">                return;</span>
+            }
+
+<span class="nc" id="L94">            turn = next;</span>
+<span class="nc" id="L95">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.10.202304240956</span></div></body></html>

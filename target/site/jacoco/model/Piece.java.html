@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Piece.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">chess</a> &gt; <a href="index.source.html" class="el_package">model</a> &gt; <span class="el_source">Piece.java</span></div><h1>Piece.java</h1><pre class="source lang-java linenums">package model;
+
+import input.Position;
+import view.Board;
+import java.util.List;
+
+public abstract class Piece {
+    protected Color color;
+    protected Position position;
+<span class="fc" id="L10">    protected boolean hasMoved = false;</span>
+
+<span class="fc" id="L12">    public Piece(Color color, Position position) {</span>
+<span class="fc" id="L13">        this.color = color;</span>
+<span class="fc" id="L14">        this.position = position;</span>
+<span class="fc" id="L15">    }</span>
+
+<span class="fc" id="L17">    public Color getColor() { return color; }</span>
+<span class="fc" id="L18">    public Position getPosition() { return position; }</span>
+<span class="fc" id="L19">    public void setPosition(Position p) { this.position = p; }</span>
+<span class="fc" id="L20">    public boolean hasMoved() { return hasMoved; }</span>
+<span class="fc" id="L21">    public void setMoved(boolean v) { hasMoved = v; }</span>
+
+    public abstract char symbol();
+    /**
+     * Return pseudo-legal moves (ignores leaving own king in check).
+     * Implementations must not check king safety.
+     */
+    public abstract List&lt;Position&gt; allowedMoves(Board board);
+
+    /** Utility: is square inside board bounds */
+<span class="fc bfc" id="L31" title="All 8 branches covered.">    protected boolean inBounds(int r, int c) { return r&gt;=0 &amp;&amp; r&lt;8 &amp;&amp; c&gt;=0 &amp;&amp; c&lt;8; }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.10.202304240956</span></div></body></html>

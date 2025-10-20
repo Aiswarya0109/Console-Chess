@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Knight.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">chess</a> &gt; <a href="index.source.html" class="el_package">model</a> &gt; <span class="el_source">Knight.java</span></div><h1>Knight.java</h1><pre class="source lang-java linenums">package model;
+
+import input.Position;
+import view.Board;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class Knight extends Piece {
+<span class="fc" id="L10">    public Knight(Color color, Position pos) { super(color,pos); }</span>
+<span class="nc bnc" id="L11" title="All 2 branches missed.">    @Override public char symbol(){ return color==Color.WHITE?'N':'n'; }</span>
+
+    @Override
+    public List&lt;Position&gt; allowedMoves(Board board) {
+<span class="fc" id="L15">        List&lt;Position&gt; res = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L16">        int r=position.getRow(), c=position.getCol();</span>
+<span class="fc" id="L17">        int[] dr={-2,-2,-1,-1,1,1,2,2}, dc={-1,1,-2,2,-2,2,-1,1};</span>
+<span class="fc bfc" id="L18" title="All 2 branches covered.">        for(int i=0;i&lt;8;i++){</span>
+<span class="fc" id="L19">            int nr=r+dr[i], nc=c+dc[i];</span>
+<span class="fc bfc" id="L20" title="All 2 branches covered.">            if(!inBounds(nr,nc)) continue;</span>
+<span class="fc" id="L21">            Piece p = board.getPiece(nr,nc);</span>
+<span class="fc bfc" id="L22" title="All 4 branches covered.">            if(p==null || p.getColor()!=this.color) res.add(new Position(nr,nc));</span>
+        }
+<span class="fc" id="L24">        return res;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.10.202304240956</span></div></body></html>

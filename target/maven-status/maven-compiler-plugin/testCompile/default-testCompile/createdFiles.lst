@@ -1,0 +1,13 @@
+model/PieceTest$DummyPiece.class
+controller/MainTest.class
+model/QueenTest.class
+view/BoardTest.class
+model/PawnTest.class
+model/KnightTest.class
+view/ConsoleViewTest.class
+model/BishopTest.class
+model/RookTest.class
+input/PositionTest.class
+model/KingTest.class
+model/PieceTest.class
+model/EmotionTrackerTest.class

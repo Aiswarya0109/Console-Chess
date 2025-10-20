@@ -1,0 +1,14 @@
+model/Piece.class
+model/Knight.class
+input/Position.class
+model/Queen.class
+model/Color.class
+model/Player.class
+view/Board.class
+view/ConsoleView.class
+controller/Main.class
+model/Pawn.class
+model/Bishop.class
+model/King.class
+model/Rook.class
+model/EmotionTracker.class

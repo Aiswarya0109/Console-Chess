@@ -1,0 +1,365 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Board.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">chess</a> &gt; <a href="index.source.html" class="el_package">view</a> &gt; <span class="el_source">Board.java</span></div><h1>Board.java</h1><pre class="source lang-java linenums">package view;
+
+import input.Position;
+import model.*;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Central Board logic: stores pieces, en-passant target, move application, check/checkmate/stalemate,
+ * castling rules, promotion handling.
+ */
+public class Board {
+<span class="fc" id="L14">    @SuppressWarnings(&quot;FieldMayBeFinal&quot;)</span>
+    private Piece[][] board = new Piece[8][8];
+<span class="fc" id="L16">    private Position enPassantTarget = null; // square where en-passant capture lands</span>
+<span class="fc" id="L17">    private String lastError = null;</span>
+
+<span class="fc" id="L19">    public Board() { setupInitial(); }</span>
+
+<span class="fc" id="L21">    public Piece getPiece(int r, int c) { return board[r][c]; }</span>
+<span class="fc" id="L22">    public Piece getPiece(Position p) { return board[p.getRow()][p.getCol()]; }</span>
+
+<span class="fc" id="L24">    public Position getEnPassantTarget() { return enPassantTarget; }</span>
+
+    public void setPiece(Position p, Piece piece) {
+<span class="fc" id="L27">        board[p.getRow()][p.getCol()] = piece;</span>
+<span class="fc bfc" id="L28" title="All 2 branches covered.">        if(piece!=null) piece.setPosition(p);</span>
+<span class="fc" id="L29">    }</span>
+<span class="fc" id="L30">    public void removePiece(Position p) { board[p.getRow()][p.getCol()] = null; }</span>
+
+    // initial pieces
+    public void setupInitial() {
+        // clear
+<span class="fc bfc" id="L35" title="All 4 branches covered.">        for(int r=0;r&lt;8;r++) for(int c=0;c&lt;8;c++) board[r][c]=null;</span>
+        // pawns
+<span class="fc bfc" id="L37" title="All 2 branches covered.">        for(int c=0;c&lt;8;c++){</span>
+<span class="fc" id="L38">            setPiece(new Position(6,c), new Pawn(Color.WHITE, new Position(6,c)));</span>
+<span class="fc" id="L39">            setPiece(new Position(1,c), new Pawn(Color.BLACK, new Position(1,c)));</span>
+        }
+        // rooks
+<span class="fc" id="L42">        setPiece(new Position(7,0), new Rook(Color.WHITE, new Position(7,0)));</span>
+<span class="fc" id="L43">        setPiece(new Position(7,7), new Rook(Color.WHITE, new Position(7,7)));</span>
+<span class="fc" id="L44">        setPiece(new Position(0,0), new Rook(Color.BLACK, new Position(0,0)));</span>
+<span class="fc" id="L45">        setPiece(new Position(0,7), new Rook(Color.BLACK, new Position(0,7)));</span>
+        // knights
+<span class="fc" id="L47">        setPiece(new Position(7,1), new Knight(Color.WHITE, new Position(7,1)));</span>
+<span class="fc" id="L48">        setPiece(new Position(7,6), new Knight(Color.WHITE, new Position(7,6)));</span>
+<span class="fc" id="L49">        setPiece(new Position(0,1), new Knight(Color.BLACK, new Position(0,1)));</span>
+<span class="fc" id="L50">        setPiece(new Position(0,6), new Knight(Color.BLACK, new Position(0,6)));</span>
+        // bishops
+<span class="fc" id="L52">        setPiece(new Position(7,2), new Bishop(Color.WHITE, new Position(7,2)));</span>
+<span class="fc" id="L53">        setPiece(new Position(7,5), new Bishop(Color.WHITE, new Position(7,5)));</span>
+<span class="fc" id="L54">        setPiece(new Position(0,2), new Bishop(Color.BLACK, new Position(0,2)));</span>
+<span class="fc" id="L55">        setPiece(new Position(0,5), new Bishop(Color.BLACK, new Position(0,5)));</span>
+        // queens
+<span class="fc" id="L57">        setPiece(new Position(7,3), new Queen(Color.WHITE, new Position(7,3)));</span>
+<span class="fc" id="L58">        setPiece(new Position(0,3), new Queen(Color.BLACK, new Position(0,3)));</span>
+        // kings
+<span class="fc" id="L60">        setPiece(new Position(7,4), new King(Color.WHITE, new Position(7,4)));</span>
+<span class="fc" id="L61">        setPiece(new Position(0,4), new King(Color.BLACK, new Position(0,4)));</span>
+
+<span class="fc" id="L63">        enPassantTarget = null;</span>
+<span class="fc" id="L64">    }</span>
+
+    // Print board
+    public void display() {
+<span class="nc" id="L68">    final String RESET = &quot;\u001B[0m&quot;;</span>
+<span class="nc" id="L69">    final String SAPPHIRE_BG = &quot;\u001B[44m&quot;;  // sapphire blue</span>
+<span class="nc" id="L70">    final String WHITE_BG = &quot;\u001B[48;2;240;240;240m&quot;;</span>
+<span class="nc" id="L71">    final String BLACK_TEXT = &quot;\u001B[30m&quot;;</span>
+
+<span class="nc" id="L73">    System.out.println(&quot;\n            ♙  CHESS BOARD GAME  ♜&quot;);</span>
+<span class="nc" id="L74">    System.out.println(&quot;       a    b    c    d    e    f    g    h&quot;);</span>
+
+<span class="nc bnc" id="L76" title="All 2 branches missed.">    for (int r = 0; r &lt; 8; r++) {</span>
+<span class="nc bnc" id="L77" title="All 2 branches missed.">        for (int line = 0; line &lt; 3; line++) {</span>
+<span class="nc bnc" id="L78" title="All 2 branches missed.">            if (line == 1) System.out.print(&quot; &quot; + (8 - r) + &quot; &quot;);</span>
+<span class="nc" id="L79">            else System.out.print(&quot;   &quot;);</span>
+
+<span class="nc bnc" id="L81" title="All 2 branches missed.">            for (int c = 0; c &lt; 8; c++) {</span>
+<span class="nc" id="L82">                Piece p = board[r][c];</span>
+<span class="nc bnc" id="L83" title="All 2 branches missed.">                boolean isWhiteSquare = (r + c) % 2 == 0;</span>
+<span class="nc bnc" id="L84" title="All 2 branches missed.">                String bg = isWhiteSquare ? WHITE_BG : SAPPHIRE_BG;</span>
+
+<span class="nc bnc" id="L86" title="All 4 branches missed.">                if (line == 1 &amp;&amp; p != null) {</span>
+<span class="nc" id="L87">                    String pieceLetter = getPieceLetter(p);</span>
+<span class="nc bnc" id="L88" title="All 2 branches missed.">                    String colorCode = (p.getColor() == Color.WHITE) ? BLACK_TEXT : &quot;\u001B[37m&quot;; // White pieces in black text, black pieces in white</span>
+<span class="nc" id="L89">                    System.out.print(bg + &quot;  &quot; + colorCode + pieceLetter + bg + &quot;  &quot; + RESET);</span>
+<span class="nc" id="L90">                } else {</span>
+<span class="nc" id="L91">                    System.out.print(bg + &quot;     &quot; + RESET);</span>
+                }
+            }
+
+<span class="nc bnc" id="L95" title="All 2 branches missed.">            if (line == 1) System.out.println(&quot; &quot; + (8 - r));</span>
+<span class="nc" id="L96">            else System.out.println();</span>
+        }
+    }
+<span class="nc" id="L99">    System.out.println(&quot;       a    b    c    d    e    f    g    h\n&quot;);</span>
+<span class="nc" id="L100">}</span>
+
+// Helper: get piece initial
+private String getPieceLetter(Piece p) {
+<span class="nc bnc" id="L104" title="All 2 branches missed.">    if (p instanceof King) return &quot;K&quot;;</span>
+<span class="nc bnc" id="L105" title="All 2 branches missed.">    if (p instanceof Queen) return &quot;Q&quot;;</span>
+<span class="nc bnc" id="L106" title="All 2 branches missed.">    if (p instanceof Rook) return &quot;R&quot;;</span>
+<span class="nc bnc" id="L107" title="All 2 branches missed.">    if (p instanceof Bishop) return &quot;B&quot;;</span>
+<span class="nc bnc" id="L108" title="All 2 branches missed.">    if (p instanceof Knight) return &quot;N&quot;;</span>
+<span class="nc bnc" id="L109" title="All 2 branches missed.">    if (p instanceof Pawn) return &quot;P&quot;;</span>
+<span class="nc" id="L110">    return &quot; &quot;; // empty</span>
+}
+
+
+<span class="fc" id="L114">    public String getLastError() { return lastError; }</span>
+
+    /** Check whether a square is attacked by the given color */
+    public boolean isSquareAttacked(Position sq, Color attacker) {
+<span class="fc bfc" id="L118" title="All 4 branches covered.">        for(int r=0;r&lt;8;r++) for(int c=0;c&lt;8;c++){</span>
+<span class="fc" id="L119">            Piece p = board[r][c];</span>
+<span class="fc bfc" id="L120" title="All 4 branches covered.">            if(p==null || p.getColor()!=attacker) continue;</span>
+<span class="fc" id="L121">            List&lt;Position&gt; moves = p.allowedMoves(this);</span>
+            // Special-case pawn attack squares: pawn.allowedMoves already includes ep and forward; but for attack detection we need diagonals
+<span class="fc bfc" id="L123" title="All 2 branches covered.">            if(p instanceof Pawn){</span>
+<span class="fc bfc" id="L124" title="All 2 branches covered.">                int dir = (p.getColor()==Color.WHITE)?-1:1;</span>
+<span class="fc" id="L125">                int pr = r+dir;</span>
+<span class="fc bfc" id="L126" title="All 2 branches covered.">                for(int dc : new int[]{-1,1}){</span>
+<span class="fc" id="L127">                    int pc = c+dc;</span>
+<span class="pc bpc" id="L128" title="2 of 8 branches missed.">                    if(pr&gt;=0 &amp;&amp; pr&lt;8 &amp;&amp; pc&gt;=0 &amp;&amp; pc&lt;8){</span>
+<span class="pc bpc" id="L129" title="1 of 4 branches missed.">                        if(pr==sq.getRow() &amp;&amp; pc==sq.getCol()) return true;</span>
+                    }
+                }
+<span class="fc" id="L132">            } else {</span>
+<span class="fc bfc" id="L133" title="All 2 branches covered.">                for(Position mv : moves){</span>
+<span class="fc bfc" id="L134" title="All 2 branches covered.">                    if(mv.equals(sq)) return true;</span>
+<span class="fc" id="L135">                }</span>
+            }
+        }
+<span class="fc" id="L138">        return false;</span>
+    }
+
+    /** Find king position for color */
+    public Position findKing(Color color) {
+<span class="fc bfc" id="L143" title="All 4 branches covered.">        for(int r=0;r&lt;8;r++) for(int c=0;c&lt;8;c++){</span>
+<span class="fc" id="L144">            Piece p = board[r][c];</span>
+<span class="fc bfc" id="L145" title="All 4 branches covered.">            if(p instanceof King &amp;&amp; p.getColor()==color) return new Position(r,c);</span>
+        }
+<span class="fc" id="L147">        return null;</span>
+    }
+
+    public boolean isInCheck(Color color) {
+<span class="fc" id="L151">        Position king = findKing(color);</span>
+<span class="fc bfc" id="L152" title="All 2 branches covered.">        if(king==null) return false;</span>
+<span class="fc" id="L153">        return isSquareAttacked(king, color.opposite());</span>
+    }
+
+    // Castling availability check (ensures path is clear and not attacked)
+    public boolean canCastleKingSide(Color color) {
+<span class="fc bfc" id="L158" title="All 2 branches covered.">        int r = (color==Color.WHITE)?7:0;</span>
+<span class="fc" id="L159">        Piece k = board[r][4];</span>
+<span class="fc" id="L160">        Piece rook = board[r][7];</span>
+<span class="pc bpc" id="L161" title="1 of 4 branches missed.">        if(!(k instanceof King) || k.hasMoved()) return false;</span>
+<span class="pc bpc" id="L162" title="1 of 4 branches missed.">        if(!(rook instanceof Rook) || rook.hasMoved()) return false;</span>
+<span class="pc bpc" id="L163" title="1 of 4 branches missed.">        if(board[r][5]!=null || board[r][6]!=null) return false;</span>
+        // king not in check and path not attacked
+<span class="pc bpc" id="L165" title="1 of 2 branches missed.">        if(isInCheck(color)) return false;</span>
+<span class="pc bpc" id="L166" title="1 of 2 branches missed.">        if(isSquareAttacked(new Position(r,5), color.opposite())) return false;</span>
+<span class="pc bpc" id="L167" title="1 of 2 branches missed.">        if(isSquareAttacked(new Position(r,6), color.opposite())) return false;</span>
+<span class="fc" id="L168">        return true;</span>
+    }
+    public boolean canCastleQueenSide(Color color) {
+<span class="fc bfc" id="L171" title="All 2 branches covered.">        int r = (color==Color.WHITE)?7:0;</span>
+<span class="fc" id="L172">        Piece k = board[r][4];</span>
+<span class="fc" id="L173">        Piece rook = board[r][0];</span>
+<span class="pc bpc" id="L174" title="1 of 4 branches missed.">        if(!(k instanceof King) || k.hasMoved()) return false;</span>
+<span class="pc bpc" id="L175" title="1 of 4 branches missed.">        if(!(rook instanceof Rook) || rook.hasMoved()) return false;</span>
+<span class="pc bpc" id="L176" title="5 of 6 branches missed.">        if(board[r][1]!=null || board[r][2]!=null || board[r][3]!=null) return false;</span>
+<span class="nc bnc" id="L177" title="All 2 branches missed.">        if(isInCheck(color)) return false;</span>
+<span class="nc bnc" id="L178" title="All 2 branches missed.">        if(isSquareAttacked(new Position(r,3), color.opposite())) return false;</span>
+<span class="nc bnc" id="L179" title="All 2 branches missed.">        if(isSquareAttacked(new Position(r,2), color.opposite())) return false;</span>
+<span class="nc" id="L180">        return true;</span>
+    }
+
+    /**
+     * Apply a move from -&gt; to for a player color.
+     * promotionChoice: 'q','r','b','n' or 0 for default queen.
+     */
+    public boolean makeMove(Position from, Position to, Color playerColor, char promotionChoice) {
+<span class="fc" id="L188">        lastError = null;</span>
+<span class="fc" id="L189">        Piece p = getPiece(from);</span>
+<span class="fc bfc" id="L190" title="All 2 branches covered.">        if(p==null) { lastError = &quot;No piece at source&quot;; return false; }</span>
+<span class="fc bfc" id="L191" title="All 2 branches covered.">        if(p.getColor()!=playerColor) { lastError = &quot;Not your piece&quot;; return false; }</span>
+
+        // Check target inside board
+<span class="pc bpc" id="L194" title="4 of 8 branches missed.">        if(to.getRow()&lt;0 || to.getRow()&gt;7 || to.getCol()&lt;0 || to.getCol()&gt;7) { lastError=&quot;Invalid target&quot;; return false; }</span>
+
+        // Is to in pseudo-legal moves?
+<span class="fc" id="L197">        List&lt;Position&gt; allowed = p.allowedMoves(this);</span>
+<span class="fc" id="L198">        boolean contains=false;</span>
+<span class="pc bpc" id="L199" title="1 of 4 branches missed.">        for(Position pos: allowed) if(pos.equals(to)) { contains=true; break; }</span>
+<span class="pc bpc" id="L200" title="1 of 2 branches missed.">        if(!contains) { lastError = &quot;Piece cannot move like that&quot;; return false; }</span>
+
+        // Handle special: castling
+<span class="pc bpc" id="L203" title="1 of 4 branches missed.">        if(p instanceof King &amp;&amp; Math.abs(to.getCol()-from.getCol())==2) {</span>
+            // king-side
+<span class="nc bnc" id="L205" title="All 2 branches missed.">            if(to.getCol()&gt;from.getCol()) {</span>
+<span class="nc bnc" id="L206" title="All 2 branches missed.">                if(!canCastleKingSide(playerColor)) { lastError=&quot;Cannot castle king-side&quot;; return false; }</span>
+                // perform castle: move king and rook
+<span class="nc" id="L208">                Piece rook = getPiece(from.getRow(),7);</span>
+<span class="nc" id="L209">                Position rookDest = new Position(from.getRow(),5);</span>
+<span class="nc" id="L210">                setPiece(to,p); setPiece(from,null);</span>
+<span class="nc" id="L211">                setPiece(rookDest, rook); setPiece(new Position(from.getRow(),7), null);</span>
+<span class="nc bnc" id="L212" title="All 2 branches missed.">                p.setMoved(true); if(rook!=null) rook.setMoved(true);</span>
+<span class="nc" id="L213">            } else {</span>
+<span class="nc bnc" id="L214" title="All 2 branches missed.">                if(!canCastleQueenSide(playerColor)) { lastError=&quot;Cannot castle queen-side&quot;; return false; }</span>
+<span class="nc" id="L215">                Piece rook = getPiece(from.getRow(),0);</span>
+<span class="nc" id="L216">                Position rookDest = new Position(from.getRow(),3);</span>
+<span class="nc" id="L217">                setPiece(to,p); setPiece(from,null);</span>
+<span class="nc" id="L218">                setPiece(rookDest, rook); setPiece(new Position(from.getRow(),0), null);</span>
+<span class="nc bnc" id="L219" title="All 2 branches missed.">                p.setMoved(true); if(rook!=null) rook.setMoved(true);</span>
+            }
+<span class="nc" id="L221">            enPassantTarget = null;</span>
+            // validate king not left in check (should be already prevented by canCastle checks)
+<span class="nc bnc" id="L223" title="All 2 branches missed.">            if(isInCheck(playerColor)) { lastError=&quot;Move leaves king in check&quot;; return false; }</span>
+<span class="nc" id="L224">            return true;</span>
+        }
+
+        // handle en-passant capture on execution
+<span class="fc" id="L228">        boolean didEnPassantCapture = false;</span>
+<span class="fc" id="L229">        Piece captured = getPiece(to);</span>
+<span class="pc bpc" id="L230" title="5 of 10 branches missed.">        if(p instanceof Pawn &amp;&amp; enPassantTarget!=null &amp;&amp; to.equals(enPassantTarget) &amp;&amp; captured==null &amp;&amp; from.getCol()!=to.getCol()){</span>
+            // capture the pawn behind enPassantTarget
+<span class="nc" id="L232">            int capturedRow = from.getRow();</span>
+<span class="nc bnc" id="L233" title="All 2 branches missed.">            if(p.getColor()==Color.WHITE) capturedRow = to.getRow()+1;</span>
+<span class="nc" id="L234">            else capturedRow = to.getRow()-1;</span>
+<span class="nc" id="L235">            Position capPos = new Position(capturedRow, to.getCol());</span>
+<span class="nc" id="L236">            captured = getPiece(capPos);</span>
+<span class="nc" id="L237">            removePiece(capPos);</span>
+<span class="nc" id="L238">            didEnPassantCapture = true;</span>
+        }
+
+        // Make the move on a copy to ensure king safety
+        // We do a quick simulate: perform move, test isInCheck, undo if invalid
+<span class="fc" id="L243">        Piece originalDest = getPiece(to);</span>
+<span class="fc" id="L244">        Position originalFrom = from;</span>
+<span class="fc" id="L245">        Piece moving = p;</span>
+        // execute
+<span class="fc" id="L247">        setPiece(to, moving);</span>
+<span class="fc" id="L248">        setPiece(from, null);</span>
+
+        // set moved flag temporally to true for validation
+<span class="fc" id="L251">        boolean oldMoved = moving.hasMoved();</span>
+<span class="fc" id="L252">        moving.setMoved(true);</span>
+
+        // handle two-square pawn move -&gt; set en passant target
+<span class="fc" id="L255">        Position oldEnPassant = enPassantTarget;</span>
+<span class="fc" id="L256">        enPassantTarget = null;</span>
+<span class="fc bfc" id="L257" title="All 4 branches covered.">        if(moving instanceof Pawn &amp;&amp; Math.abs(to.getRow() - from.getRow())==2) {</span>
+<span class="fc bfc" id="L258" title="All 2 branches covered.">            int dir = (moving.getColor()==Color.WHITE)?-1:1;</span>
+<span class="fc" id="L259">            enPassantTarget = new Position(from.getRow() + dir, from.getCol());</span>
+        }
+
+        // Promotion handling (if pawn reaches last rank)
+<span class="pc bpc" id="L263" title="1 of 6 branches missed.">        if(moving instanceof Pawn &amp;&amp; (to.getRow()==0 || to.getRow()==7)) {</span>
+<span class="pc bpc" id="L264" title="1 of 2 branches missed.">            char ch = Character.toLowerCase(promotionChoice==0?'q':promotionChoice);</span>
+            Piece promoted;
+<span class="pc bpc" id="L266" title="3 of 4 branches missed.">            switch(ch){</span>
+<span class="nc" id="L267">                case 'r': promoted = new Rook(moving.getColor(), to); break;</span>
+<span class="nc" id="L268">                case 'b': promoted = new Bishop(moving.getColor(), to); break;</span>
+<span class="nc" id="L269">                case 'n': promoted = new Knight(moving.getColor(), to); break;</span>
+<span class="fc" id="L270">                default: promoted = new Queen(moving.getColor(), to); break;</span>
+            }
+<span class="fc" id="L272">            setPiece(to, promoted);</span>
+        }
+
+        // If our king is in check after this move, undo and reject
+<span class="fc bfc" id="L276" title="All 2 branches covered.">        if(isInCheck(playerColor)) {</span>
+            // undo
+<span class="fc" id="L278">            setPiece(from, moving);</span>
+<span class="fc" id="L279">            setPiece(to, originalDest);</span>
+<span class="fc" id="L280">            moving.setMoved(oldMoved);</span>
+<span class="fc" id="L281">            enPassantTarget = oldEnPassant;</span>
+            // if en-passant capture removed a pawn, restore it
+<span class="pc bpc" id="L283" title="3 of 4 branches missed.">            if(didEnPassantCapture &amp;&amp; captured!=null) {</span>
+                // captured pawn position:
+<span class="nc bnc" id="L285" title="All 2 branches missed.">                int capRow = (playerColor==Color.WHITE)?to.getRow()+1:to.getRow()-1;</span>
+<span class="nc" id="L286">                setPiece(new Position(capRow,to.getCol()), captured);</span>
+            }
+<span class="fc" id="L288">            lastError = &quot;Move leaves your King in check!&quot;;</span>
+<span class="fc" id="L289">            return false;</span>
+        }
+
+        // success: clear lastError
+<span class="fc" id="L293">        lastError = null;</span>
+<span class="fc" id="L294">        return true;</span>
+    }
+
+    /** List all legal moves for a color (considers check) */
+    public List&lt;String&gt; allLegalMoves(Color color) {
+<span class="fc" id="L299">        List&lt;String&gt; moves = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L300" title="All 4 branches covered.">        for(int r=0;r&lt;8;r++) for(int c=0;c&lt;8;c++){</span>
+<span class="fc" id="L301">            Piece p = board[r][c];</span>
+<span class="fc bfc" id="L302" title="All 4 branches covered.">            if(p==null || p.getColor()!=color) continue;</span>
+<span class="fc" id="L303">            List&lt;Position&gt; cand = p.allowedMoves(this);</span>
+<span class="fc bfc" id="L304" title="All 2 branches covered.">            for(Position to : cand){</span>
+                // need to simulate for king safety and promotion variants
+                // We'll try with 'q' as a default for promotions (but return other suffixes too)
+<span class="fc" id="L307">                Position from = new Position(r,c);</span>
+                // For pawn promotions add each suffix
+<span class="pc bpc" id="L309" title="2 of 6 branches missed.">                if(p instanceof Pawn &amp;&amp; (to.getRow()==0 || to.getRow()==7)){</span>
+<span class="nc bnc" id="L310" title="All 2 branches missed.">                    for(char ch : new char[]{'q','r','b','n'}){</span>
+<span class="nc" id="L311">                        Board copy = copy();</span>
+<span class="nc" id="L312">                        boolean ok = copy.makeMove(from,to,color,ch);</span>
+<span class="nc bnc" id="L313" title="All 2 branches missed.">                        if(ok) moves.add(from.toString()+to.toString()+ch);</span>
+                    }
+                } else {
+<span class="fc" id="L316">                    Board copy = copy();</span>
+<span class="fc" id="L317">                    boolean ok = copy.makeMove(from,to,color,(char)0);</span>
+<span class="pc bpc" id="L318" title="1 of 2 branches missed.">                    if(ok) moves.add(from.toString()+to.toString());</span>
+                }
+<span class="fc" id="L320">            }</span>
+        }
+<span class="fc" id="L322">        return moves;</span>
+    }
+
+    /** Shallow-ish copy of board to simulate moves */
+    public Board copy() {
+<span class="fc" id="L327">        Board b = new Board();</span>
+<span class="pc bpc" id="L328" title="1 of 2 branches missed.">        b.enPassantTarget = (this.enPassantTarget==null)?null:new Position(this.enPassantTarget.getRow(), this.enPassantTarget.getCol());</span>
+        // clear and copy pieces
+<span class="fc bfc" id="L330" title="All 4 branches covered.">        for(int r=0;r&lt;8;r++) for(int c=0;c&lt;8;c++) b.board[r][c] = null;</span>
+<span class="fc bfc" id="L331" title="All 2 branches covered.">        for(int r=0;r&lt;8;r++){</span>
+<span class="fc bfc" id="L332" title="All 2 branches covered.">            for(int c=0;c&lt;8;c++){</span>
+<span class="fc" id="L333">                Piece p = this.board[r][c];</span>
+<span class="fc bfc" id="L334" title="All 2 branches covered.">                if(p==null) continue;</span>
+<span class="fc" id="L335">                Position pos = new Position(r,c);</span>
+                Piece np;
+<span class="fc bfc" id="L337" title="All 2 branches covered.">                if(p instanceof King) np = new King(p.getColor(), pos);</span>
+<span class="fc bfc" id="L338" title="All 2 branches covered.">                else if(p instanceof Queen) np = new Queen(p.getColor(), pos);</span>
+<span class="fc bfc" id="L339" title="All 2 branches covered.">                else if(p instanceof Rook) np = new Rook(p.getColor(), pos);</span>
+<span class="fc bfc" id="L340" title="All 2 branches covered.">                else if(p instanceof Bishop) np = new Bishop(p.getColor(), pos);</span>
+<span class="fc bfc" id="L341" title="All 2 branches covered.">                else if(p instanceof Knight) np = new Knight(p.getColor(), pos);</span>
+<span class="pc bpc" id="L342" title="1 of 2 branches missed.">                else if(p instanceof Pawn) np = new Pawn(p.getColor(), pos);</span>
+<span class="nc" id="L343">                else np = null;</span>
+<span class="pc bpc" id="L344" title="1 of 2 branches missed.">                if(np!=null) {</span>
+<span class="fc" id="L345">                    np.setMoved(p.hasMoved());</span>
+<span class="fc" id="L346">                    b.board[r][c] = np;</span>
+                }
+            }
+        }
+<span class="fc" id="L350">        return b;</span>
+    }
+
+    // Checkmate: player to move has no legal moves and is in check
+    public boolean isCheckmate(Color color) {
+<span class="fc" id="L355">        List&lt;String&gt; moves = allLegalMoves(color);</span>
+<span class="pc bpc" id="L356" title="2 of 4 branches missed.">        return moves.isEmpty() &amp;&amp; isInCheck(color);</span>
+    }
+
+    // Stalemate: no legal moves and not in check
+    public boolean isStalemate(Color color) {
+<span class="fc" id="L361">        List&lt;String&gt; moves = allLegalMoves(color);</span>
+<span class="pc bpc" id="L362" title="2 of 4 branches missed.">        return moves.isEmpty() &amp;&amp; !isInCheck(color);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.10.202304240956</span></div></body></html>
